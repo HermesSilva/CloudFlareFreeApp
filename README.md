@@ -19,12 +19,18 @@ nome, logo, cores e contas. Você não mexe no código. Tudo o que identifica o 
 
 ## Começo rápido: o Claude instala tudo para você
 
-Faça só estas três coisas à mão. O resto o assistente faz:
+Faça só estas quatro coisas à mão. O resto o assistente faz:
 
-1. **Copie o template para a sua conta do GitHub:** abra este repositório e clique em **Fork**
-   (detalhes na [etapa C1](#c1-copie-o-template-para-a-sua-conta)).
-2. **Instale o [Visual Studio Code](https://code.visualstudio.com/)**.
-3. **Instale o Claude Code no VS Code:** ícone de **Extensões** (`Ctrl+Shift+X`) › procure
+1. **Crie uma conta no GitHub, se ainda não tiver:** acesse
+   [github.com/signup](https://github.com/signup), informe e-mail, senha e nome de usuário e confirme
+   o código enviado ao seu e-mail. É grátis, e é nela que o seu app vai ficar guardado.
+2. **Copie o template para a sua conta do GitHub:** entre na sua conta, abra este repositório e
+   clique em **Fork** (detalhes na [etapa C1](#c1-copie-o-template-para-a-sua-conta)).
+
+   ![Página do repositório no GitHub: 1 — Sign in; 2 — botão Fork](docs/imagens/fork-passo-1.png)
+
+3. **Instale o [Visual Studio Code](https://code.visualstudio.com/)**.
+4. **Instale o Claude Code no VS Code:** ícone de **Extensões** (`Ctrl+Shift+X`) › procure
    **Claude Code** (Anthropic) › **Instalar** › entre com a sua conta Claude.
 
 Depois, no VS Code: **Arquivo › Abrir pasta** › escolha (ou crie) uma pasta vazia, por exemplo
