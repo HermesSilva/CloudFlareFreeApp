@@ -1,0 +1,3 @@
+# Copie para .dev.vars (não versionado) para desenvolvimento local.
+# Gere um segredo forte, ex.: node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+JWT_SECRET=troque-por-um-segredo-com-pelo-menos-32-caracteres

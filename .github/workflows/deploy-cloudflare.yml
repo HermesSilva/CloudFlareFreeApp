@@ -1,0 +1,47 @@
+# Publica telas (Static Assets) + API (Worker) e aplica migrations do D1 antes do código novo.
+# Secrets necessários (Settings › Secrets › Actions):
+#   CLOUDFLARE_API_TOKEN   token com permissões Workers Scripts:Edit e D1:Edit
+#   CLOUDFLARE_ACCOUNT_ID  id da conta (ou preencha identity/cloudflare.json › accountId)
+# O JWT_SECRET é configurado uma única vez: `npx wrangler secret put JWT_SECRET` (pasta api/).
+name: Deploy Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Exigir identidade Cloudflare completa
+        run: |
+          node -e '
+            const c = require("./identity/cloudflare.json");
+            if (!c.d1.id) { console.error("identity/cloudflare.json: d1.id vazio"); process.exit(1); }
+          '
+      - run: npm test
+      - run: npm run build
+      - name: Migrations D1 (remoto)
+        run: npm -w api run db:migrate:remote
+      - name: Deploy do Worker + telas
+        run: npm -w api run deploy

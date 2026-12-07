@@ -1,0 +1,302 @@
+/* Estilos do shell. Cores/fonte/raio vêm de generated/brand.css (identity/brand.json). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Layout com áreas seguras (notch, barra de gestos, edge-to-edge) ---------- */
+
+.screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.screen--center {
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+/* ---------- Marca ---------- */
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--radius) * 1.6);
+  background: var(--color-primary);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+/* ---------- Login ---------- */
+
+.login {
+  justify-content: space-between;
+}
+
+.login__header {
+  margin-top: 12vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.login__title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.login__subtitle {
+  color: var(--color-text-muted);
+}
+
+.login__actions {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.login__legal {
+  max-width: 400px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.notice {
+  min-height: 1.5rem;
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.notice--error {
+  color: #d93025;
+}
+
+/* ---------- Botões de provedor (diretrizes Google / Apple) ---------- */
+
+.provider-button {
+  width: 100%;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
+}
+
+.provider-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.provider-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.provider-button__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.provider-button--google {
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+}
+
+.provider-button--apple {
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  .provider-button--google {
+    background: #131314;
+    color: #e3e3e3;
+    border-color: #8e918f;
+  }
+
+  .provider-button--apple {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+  }
+}
+
+/* ---------- Botões genéricos ---------- */
+
+.button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.button:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Home ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.topbar__title {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile__greeting {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.profile__email,
+.home__intro {
+  color: var(--color-text-muted);
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar--initials {
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+
+/* ---------- Spinner ---------- */
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.spinner--large {
+  width: 28px;
+  height: 28px;
+  color: var(--color-primary);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+
+  .provider-button {
+    transition: none;
+  }
+}

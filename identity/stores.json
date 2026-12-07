@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "teamId": "",
+    "deploymentTarget": "15.0"
+  },
+  "android": {
+    "allowBackup": false
+  }
+}

@@ -1,0 +1,55 @@
+# Dependências e builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Variáveis e segredos
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+google-play-service-account*.json
+
+# Gerados a partir de identity/ (npm run configure / native:*) — nunca editar à mão
+api/wrangler.jsonc
+apps/shell/capacitor.config.json
+apps/shell/src/generated/
+apps/shell/public/brand/
+apps/shell/public/manifest.webmanifest
+apps/shell/public/_headers
+identity/assets/generated/
+
+# Projetos nativos (artefatos gerados por scripts/native.mjs)
+apps/shell/android/
+apps/shell/ios/
+*.ipa
+*.xcarchive
+*.aab
+*.apk
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code (configurações locais)
+.claude/settings.local.json
+
+# Ferramentas locais (transcrições/timeline — podem conter dados pessoais)
+.cockpit/
+
+# Logs
+*.log
+npm-debug.log*

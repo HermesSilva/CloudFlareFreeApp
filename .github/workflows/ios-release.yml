@@ -1,0 +1,95 @@
+# Gera, assina e envia o app iOS para o TestFlight — tudo no runner macOS do GitHub.
+# Assinatura automática via App Store Connect API (sem gerenciar certificados à mão).
+# Secrets:
+#   APP_STORE_CONNECT_KEY_ID       Key ID da chave de API (App Store Connect › Usuários e acesso › Integrações)
+#   APP_STORE_CONNECT_ISSUER_ID    Issuer ID
+#   APP_STORE_CONNECT_KEY_P8       conteúdo do arquivo AuthKey_XXXX.p8 (função Admin p/ gerar certificados)
+# Requer identity/stores.json › ios.teamId preenchido.
+# Custo: repositório público = grátis; privado = minutos macOS consomem o crédito do plano.
+name: iOS Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: ios-release
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: npm ci
+      - run: npm test
+      - run: npm run native:ios -- --build-number "$BUILD_NUMBER"
+
+      - name: Preparar chave da App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          test -n "$ASC_KEY_P8" || { echo "Secret APP_STORE_CONNECT_KEY_P8 ausente"; exit 1; }
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: ExportOptions.plist
+        run: |
+          TEAM_ID=$(node -p "require('./identity/stores.json').ios.teamId")
+          test -n "$TEAM_ID" || { echo "identity/stores.json: ios.teamId vazio"; exit 1; }
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Archive
+        working-directory: apps/shell/ios/App
+        run: |
+          xcodebuild archive \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Exportar e enviar ao TestFlight
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Remover chave
+        if: always()
+        run: rm -f "$ASC_KEY_PATH"

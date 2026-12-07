@@ -1,0 +1,10 @@
+{
+  "name": "CloudFlare Free App",
+  "shortName": "Free App",
+  "description": "App base em Capacitor com back-end gratuito na Cloudflare.",
+  "appId": "com.tootega.cloudflarefreeapp",
+  "slug": "cloudflare-free-app",
+  "version": "0.1.0",
+  "locale": "pt-BR",
+  "urlScheme": "cloudflarefreeapp"
+}

@@ -1,0 +1,38 @@
+{
+  "name": "cloudflare-free-app",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared/contracts",
+    "api",
+    "apps/shell"
+  ],
+  "scripts": {
+    "configure": "node scripts/configure.mjs",
+    "configure:check": "node scripts/configure.mjs --check",
+    "dev:api": "npm run configure && npm -w api run dev",
+    "dev:shell": "npm run configure && npm -w apps/shell run dev",
+    "build": "npm run configure && npm -w apps/shell run build",
+    "deploy": "npm run build && npm -w api run deploy",
+    "db:migrate:local": "npm run configure && npm -w api run db:migrate:local",
+    "db:migrate:remote": "npm run configure && npm -w api run db:migrate:remote",
+    "native:android": "node scripts/native.mjs android",
+    "native:ios": "node scripts/native.mjs ios",
+    "typecheck": "npm run configure && npm run typecheck --workspaces --if-present",
+    "test": "npm run configure && npm run test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261203.1": true
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "plist": "^5.1.2",
+    "sharp": "^0.35.6",
+    "xcode": "^4.0.0",
+    "zod": "^4.6.7"
+  }
+}

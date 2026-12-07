@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo">
+  <!-- Símbolo do app: branco sobre fundo transparente. O script compõe sobre a cor primária (brand.json).
+       Para trocar a marca: substitua este arquivo (quadrado, símbolo centralizado, ~75% da largura). -->
+  <g fill="#FFFFFF">
+    <rect x="64" y="232" width="384" height="160" rx="80"/>
+    <circle cx="272" cy="240" r="120"/>
+    <circle cx="168" cy="272" r="88"/>
+  </g>
+</svg>

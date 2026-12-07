@@ -1,0 +1,12 @@
+{
+  "accountId": "",
+  "workerName": "cloudflare-free-app",
+  "workersDevSubdomain": "",
+  "customDomain": "",
+  "d1": {
+    "name": "cloudflare-free-app-db",
+    "id": ""
+  },
+  "extraAllowedOrigins": [],
+  "compatibilityDate": "2026-12-01"
+}

@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "primary": "#F38020",
+    "onPrimary": "#FFFFFF",
+    "light": {
+      "background": "#F7F7F8",
+      "surface": "#FFFFFF",
+      "text": "#14161A",
+      "textMuted": "#5C6370",
+      "border": "#E3E5E8"
+    },
+    "dark": {
+      "background": "#0E1013",
+      "surface": "#171A1F",
+      "text": "#F2F3F5",
+      "textMuted": "#9AA1AC",
+      "border": "#2A2F37"
+    }
+  },
+  "splashBackground": {
+    "light": "#FFFFFF",
+    "dark": "#0E1013"
+  },
+  "fontFamily": "system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+  "radius": "14px"
+}

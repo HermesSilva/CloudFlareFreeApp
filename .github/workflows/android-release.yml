@@ -1,0 +1,87 @@
+# Gera o AAB assinado e (opcionalmente) envia para a trilha interna da Google Play.
+# Secrets:
+#   ANDROID_KEYSTORE_BASE64      keystore de UPLOAD em base64 (o Play App Signing guarda a chave final)
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON    (opcional) conta de serviço com acesso ao app no Play Console
+# Obs.: o PRIMEIRO AAB precisa ser enviado manualmente no Play Console; depois a API funciona.
+name: Android Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: android-release
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      PLAY_UPLOAD_ENABLED: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run native:android -- --build-number "$BUILD_NUMBER"
+
+      - name: Restaurar keystore de upload
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Secret ANDROID_KEYSTORE_BASE64 ausente"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+
+      - name: Gradle bundleRelease (assinado)
+        working-directory: apps/shell/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew bundleRelease --no-daemon --console=plain \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.keystore" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Remover keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-${{ env.BUILD_NUMBER }}
+          path: |
+            apps/shell/android/app/build/outputs/bundle/release/*.aab
+            apps/shell/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+
+      - name: Ler appId da identidade
+        id: identity
+        run: echo "app_id=$(node -p "require('./identity/app.json').appId")" >> "$GITHUB_OUTPUT"
+
+      - name: Enviar para trilha interna (Google Play)
+        if: env.PLAY_UPLOAD_ENABLED == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ steps.identity.outputs.app_id }}
+          releaseFiles: apps/shell/android/app/build/outputs/bundle/release/*.aab
+          mappingFile: apps/shell/android/app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: completed
