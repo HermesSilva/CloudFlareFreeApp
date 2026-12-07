@@ -12,6 +12,11 @@ splash, Android e iOS). Arquivos gerados ficam fora do git.
 | `auth.json` | Google (client IDs Web/iOS), Apple (Services ID), duração da sessão | Login no app, validação na API |
 | `stores.json` | Team ID Apple, deployment target iOS, backup Android | Projetos nativos, assinatura iOS |
 | `assets/logo.svg` | Símbolo do app (branco, fundo transparente, quadrado) | Ícones, splash, tela de login |
+| `template.json` | Marcador: `mode` (`template`/`production`), repositório do template e valores originais | Detecção de fork e verificação de sobras |
+
+> **Não edite `template.json` à mão.** Em um fork, o Claude Code detecta a cópia ao abrir o projeto e
+> conduz a troca de identidade (skill `identidade-producao`); ao final, `scripts/identity/promote.mjs`
+> muda o modo para `production`.
 
 ## Campos
 

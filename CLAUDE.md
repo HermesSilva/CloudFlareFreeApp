@@ -4,6 +4,13 @@
 **plano gratuito da Cloudflare**. Quem cria um app novo troca só a pasta `identity/`.
 Estudo completo e fontes: `docs/estudo-01-pesquisa-stack.md`. Guia de uso: `README.md`.
 
+## Regra nº 0 — repositório derivado do template
+
+O hook `SessionStart` (`.claude/settings.json`) roda `scripts/identity/detect.mjs`. Se avisar que este
+é um repositório derivado do template (fork/cópia com `identity/template.json` em `mode: template`),
+**antes de qualquer outra tarefa** use a skill `identidade-producao` e conduza as perguntas no timeline.
+Verificação manual: `node scripts/identity/detect.mjs`.
+
 ## Regra nº 1 — identidade fora do código
 
 - Nome, marca, cores, logo, `appId`, contas Cloudflare, IDs OAuth e dados de loja vivem **somente**
@@ -38,6 +45,7 @@ exclusão de conta (obrigatória nas lojas — próxima etapa), módulos remotos
 
 | Skill | Quando |
 |---|---|
+| `identidade-producao` | Fork/cópia do template, renomear o app, trocar identidade, promover a produção |
 | `d1-modelagem` | Criar/alterar tabelas, índices, migrations, schema Drizzle |
 | `d1-dml` | Qualquer consulta ou gravação no D1, endpoints, sync, cache |
 | `frontend-modulos` | Shell, módulos remotos, manifesto, build/publicação de telas, UI |
@@ -98,6 +106,7 @@ identity/                identidade do app (JSON por assunto + assets/logo.svg)
 scripts/configure.mjs    valida identity/ e gera configs, CSS, ícones, splash; --native ajusta android/ios
 scripts/native.mjs       gera/sincroniza apps/shell/android|ios (--reset após trocar appId)
 scripts/identity/        load.mjs (schemas) + targets/ (wrangler, shell, assets, android, ios)
+                         detect.mjs (fork? hook SessionStart) + promote.mjs (--check sobras / --apply produção)
 apps/shell/              shell React embutido (login, sessão, telas base) — ver frontend-modulos
 apps/shell/android|ios   projetos nativos GERADOS (fora do git)
 apps/modules/<id>/       módulos de tela remotos (futuro)

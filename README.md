@@ -20,6 +20,13 @@ para criar um app novo, você troca esses arquivos — não o código.
 
 ## Criar um app a partir deste template
 
+**Com o Claude Code (recomendado):** faça um fork ou "Use this template", clone e abra o projeto no
+Claude Code. Ele detecta que é uma cópia do template e conduz as perguntas de identidade (nome, appId,
+marca, Cloudflare, login, lojas, repositório), aplica tudo, remove os restos do template e valida.
+
+**Manualmente:** siga os passos abaixo e finalize com `node scripts/identity/promote.mjs --apply`
+(confira sobras com `--check`).
+
 ### 1. Identidade
 Edite `identity/app.json`, `brand.json` e substitua `identity/assets/logo.svg`. Rode:
 ```
