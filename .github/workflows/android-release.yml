@@ -25,19 +25,20 @@ jobs:
       BUILD_NUMBER: ${{ github.run_number }}
       PLAY_UPLOAD_ENABLED: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
       - run: npm ci
       - run: npm test
       - run: npm run native:android -- --build-number "$BUILD_NUMBER"
+      # Cache do Gradle só depois de gerar o projeto (android/ não é versionado).
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Restaurar keystore de upload
         env:
@@ -63,7 +64,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.keystore"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-release-${{ env.BUILD_NUMBER }}
           path: |
