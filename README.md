@@ -13,7 +13,11 @@ para criar um app novo, você troca esses arquivos — não o código.
 - Sessão própria: access token de 15 min + refresh token rotativo com detecção de reuso, guardado no
   Keychain/Keystore. Logout revoga no servidor.
 - API (Hono) com CORS restrito, cabeçalhos de segurança, erros padronizados e limites do plano Free tratados.
-- Banco D1 com migration de autenticação (padrão das skills `d1-modelagem` / `d1-dml`).
+- Banco D1 com migrations de autenticação e contato (padrão das skills `d1-modelagem` / `d1-dml`).
+- **Formulário de contato** (`POST /api/v1/contact`): o mesmo endpoint atende o site no PC, no celular e o
+  app. Grava o contato e avisa o **dono por push (FCM, grátis)**. Anti-spam: campo isca, limite por IP e
+  Turnstile opcional. O dono vê e trata os contatos no app e troca o próprio telefone.
+- **O repositório template não publica**: deploy e releases só rodam em fork promovido a produção.
 - Ícones, splash e projetos nativos gerados a partir da identidade.
 - CI: tipos, testes (incluindo integração com D1 real), build web e Android a cada PR.
 - Release: AAB assinado (Google Play interno) e IPA no TestFlight, ambos no GitHub Actions.
@@ -41,6 +45,8 @@ cd api
 npx wrangler login
 npx wrangler d1 create <nome-do-banco>      # copie o id para identity/cloudflare.json › d1.id
 npx wrangler secret put JWT_SECRET          # valor aleatório com 32+ caracteres
+npx wrangler secret put FCM_SERVICE_ACCOUNT # JSON da conta de serviço do Firebase (push ao dono)
+npx wrangler secret put TURNSTILE_SECRET_KEY # opcional: anti-robô do formulário
 ```
 Preencha `workersDevSubdomain` (ou `customDomain`) em `identity/cloudflare.json`.
 
@@ -73,6 +79,27 @@ keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keys
 ### 6. Publicar
 - Push na `main` → **Deploy Cloudflare** (migrations + Worker + telas).
 - Tag `vX.Y.Z` → **Android Release** e **iOS Release**.
+
+## Formulário de contato em um site
+
+Qualquer página (de outro domínio inclusive) pode enviar contatos. Inclua a origem do site em
+`identity/cloudflare.json › extraAllowedOrigins` e faça um `POST` JSON:
+
+```js
+await fetch("https://<api>/api/v1/contact", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    name, email, phone, company, interest, subject, message,
+    preferredChannel: "whatsapp",          // email | phone | whatsapp
+    consent: true,                          // aceite LGPD (obrigatório)
+    source: location.host + location.pathname,
+    website: "",                            // campo isca: deixar vazio (oculto no formulário)
+    turnstileToken,                         // se Turnstile estiver ativo
+  }),
+});
+```
+Respostas: `201 {id}`, `400` (dados inválidos), `429` (muitos envios do mesmo IP).
 
 ## Desenvolvimento local
 

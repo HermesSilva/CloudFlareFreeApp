@@ -13,7 +13,7 @@
     "dev:api": "npm run configure && npm -w api run dev",
     "dev:shell": "npm run configure && npm -w apps/shell run dev",
     "build": "npm run configure && npm -w apps/shell run build",
-    "deploy": "npm run build && npm -w api run deploy",
+    "deploy": "node scripts/identity/detect.mjs --require-production && npm run build && npm -w api run deploy",
     "db:migrate:local": "npm run configure && npm -w api run db:migrate:local",
     "db:migrate:remote": "npm run configure && npm -w api run db:migrate:remote",
     "native:android": "node scripts/native.mjs android",

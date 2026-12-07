@@ -63,6 +63,14 @@ regenerar o projeto, eliminar qualquer resto do template e deixar o repositório
    Apple fora do iOS [vazio].
 3. Duração da sessão: access token [900 s], refresh token [30 dias].
 
+### Bloco 4b — Dono, contato e push
+1. E-mail(s) do dono — a conta Google/Apple que verá os contatos e receberá os avisos.
+2. **Telefone do dono (obrigatório)**, E.164 [sem sugestão]. Avisar: em repositório público fica visível.
+3. Push: Project ID do Firebase e os arquivos `google-services.json` / `GoogleService-Info.plist` para
+   `identity/firebase/` (ou "depois"). Lembrar: chave APNs no Firebase e secret `FCM_SERVICE_ACCOUNT`.
+4. Formulário: limite por IP/hora [5]; Turnstile (site key + secret) [não].
+5. Origens web do formulário (sites que vão enviar contato) → `cloudflare.json › extraAllowedOrigins`.
+
 ### Bloco 5 — Lojas
 1. Apple Team ID (10 caracteres) [depois].
 2. iOS mínimo [15.0].

@@ -33,6 +33,8 @@ export const UserProfile = z.object({
   name: z.string().nullable(),
   email: z.string().nullable(),
   avatarUrl: z.string().nullable(),
+  /** Dono do app (e-mail listado em identity/owner.json): recebe contatos e push. */
+  isOwner: z.boolean(),
 });
 export type UserProfile = z.infer<typeof UserProfile>;
 

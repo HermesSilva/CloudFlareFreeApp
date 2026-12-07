@@ -15,7 +15,7 @@ import {
   writeShellPublicAssets,
 } from "./identity/targets/shell.mjs";
 import { renderAssets } from "./identity/targets/assets.mjs";
-import { patchAndroid } from "./identity/targets/android.mjs";
+import { patchAndroid, patchAndroidPush } from "./identity/targets/android.mjs";
 import { patchIos } from "./identity/targets/ios.mjs";
 
 function parseArgs(argv) {
@@ -51,7 +51,7 @@ async function main() {
     ...(await renderAssets(identity)),
   ];
   if (args.native) {
-    written.push(...patchAndroid(identity, args), ...patchIos(identity, args));
+    written.push(...patchAndroid(identity, args), ...(await patchAndroidPush(identity)), ...patchIos(identity, args));
   }
   console.log(`  ${written.length} arquivos gerados/conferidos.`);
 }

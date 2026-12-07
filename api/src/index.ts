@@ -7,6 +7,9 @@ import { csv, type AppEnv } from "./env";
 import { AppError } from "./lib/errors";
 import { authRoutes } from "./routes/auth";
 import { meRoutes } from "./routes/me";
+import { contactRoutes } from "./routes/contact";
+import { ownerRoutes } from "./routes/owner";
+import { deviceRoutes } from "./routes/devices";
 
 const api = new Hono<AppEnv>()
   .use(requestId())
@@ -34,7 +37,10 @@ const api = new Hono<AppEnv>()
   })
   .get("/health", (c) => c.json({ status: "ok" }))
   .route("/auth", authRoutes)
-  .route("/me", meRoutes);
+  .route("/me", meRoutes)
+  .route("/contact", contactRoutes)
+  .route("/owner", ownerRoutes)
+  .route("/devices", deviceRoutes);
 
 const app = new Hono<AppEnv>()
   .route("/api/v1", api)

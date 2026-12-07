@@ -1,4 +1,7 @@
 import type { UserProfile } from "@app/contracts";
+
+/** Perfil vindo do banco; o papel de dono é calculado na camada de rota. */
+export type StoredProfile = Omit<UserProfile, "isOwner">;
 import { randomToken, sha256Base64url, uuidv7 } from "../lib/crypto";
 import type { VerifiedIdentity } from "./providers";
 
@@ -14,7 +17,7 @@ interface UserRow {
   avatar_url: string | null;
 }
 
-const toProfile = (row: UserRow): UserProfile => ({
+const toProfile = (row: UserRow): StoredProfile => ({
   id: row.id,
   name: row.name,
   email: row.email,
@@ -35,7 +38,7 @@ export async function loginWithIdentity(
   identity: VerifiedIdentity,
   refreshTtlMs: number,
   now = Date.now(),
-): Promise<{ user: UserProfile; refresh: NewRefreshToken }> {
+): Promise<{ user: StoredProfile; refresh: NewRefreshToken }> {
   const newUserId = uuidv7(now);
   const refresh = randomToken();
   const refreshHash = await sha256Base64url(refresh);
@@ -198,7 +201,7 @@ export async function revokeByToken(db: D1Database, presentedToken: string, now 
     .run();
 }
 
-export async function findActiveUser(db: D1Database, userId: string): Promise<UserProfile | null> {
+export async function findActiveUser(db: D1Database, userId: string): Promise<StoredProfile | null> {
   const row = await db
     .prepare(`SELECT id, name, email, avatar_url FROM users WHERE id = ?1 AND deleted_at IS NULL`)
     .bind(userId)

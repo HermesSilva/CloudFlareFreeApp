@@ -29,16 +29,23 @@ export interface IssuedAccessToken {
   expiresAt: number;
 }
 
+export interface AccessClaims {
+  userId: string;
+  /** Papel de dono, calculado na emissão (login/refresh) a partir de OWNER_EMAILS. */
+  isOwner: boolean;
+}
+
 export async function issueAccessToken(
-  userId: string,
+  claims: AccessClaims,
   config: TokenConfig,
   ttlSeconds: number,
   now = Date.now(),
 ): Promise<IssuedAccessToken> {
+  const { userId } = claims;
   const slug = requireSlug(config.appSlug);
   const issuedAt = Math.floor(now / 1000);
   const expiresAtSeconds = issuedAt + ttlSeconds;
-  const token = await new SignJWT({})
+  const token = await new SignJWT(claims.isOwner ? { own: true } : {})
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(userId)
     .setIssuer(issuerOf(slug))
@@ -49,8 +56,8 @@ export async function issueAccessToken(
   return { token, expiresAt: expiresAtSeconds * 1000 };
 }
 
-/** Retorna o userId (sub) de um access token válido. */
-export async function verifyAccessToken(token: string, config: TokenConfig): Promise<string> {
+/** Retorna as declarações (userId e papel) de um access token válido. */
+export async function verifyAccessToken(token: string, config: TokenConfig): Promise<AccessClaims> {
   const slug = requireSlug(config.appSlug);
   try {
     const { payload } = await jwtVerify(token, secretKey(config.secret), {
@@ -59,7 +66,7 @@ export async function verifyAccessToken(token: string, config: TokenConfig): Pro
       algorithms: ["HS256"],
       requiredClaims: ["sub", "exp"],
     });
-    return payload.sub!;
+    return { userId: payload.sub!, isOwner: payload.own === true };
   } catch (error) {
     if (error instanceof joseErrors.JWTExpired) throw sessionExpired();
     if (error instanceof joseErrors.JOSEError) throw invalidToken();

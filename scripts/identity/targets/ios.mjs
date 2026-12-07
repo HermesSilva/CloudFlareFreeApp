@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as plist from "plist";
 import xcode from "xcode";
-import { ROOT } from "../load.mjs";
+import { FIREBASE_IOS_CONFIG, ROOT } from "../load.mjs";
 import { writeGenerated } from "../write.mjs";
 
 export const IOS_DIR = join(ROOT, "apps", "shell", "ios");
@@ -38,7 +38,7 @@ function privacyManifest() {
   };
 }
 
-function patchInfoPlist({ app, derived, auth }) {
+function patchInfoPlist({ app, derived, auth, push }) {
   const path = join(APP_DIR, "Info.plist");
   const info = plist.parse(readFileSync(path, "utf8"));
 
@@ -52,6 +52,13 @@ function patchInfoPlist({ app, derived, auth }) {
     urlTypes.push({ CFBundleURLName: "google-sign-in", CFBundleURLSchemes: [derived.googleReversedClientId] });
   }
   info.CFBundleURLTypes = urlTypes;
+
+  // Push: permite entregar a notificação com o app em segundo plano.
+  const modes = new Set(Array.isArray(info.UIBackgroundModes) ? info.UIBackgroundModes : []);
+  if (push.enabled) modes.add("remote-notification");
+  else modes.delete("remote-notification");
+  if (modes.size > 0) info.UIBackgroundModes = [...modes];
+  else delete info.UIBackgroundModes;
 
   // ATS sem exceções (regra de segurança do projeto).
   delete info.NSAppTransportSecurity;
@@ -67,7 +74,7 @@ function dropUndefinedFields(entry) {
   }
 }
 
-function patchProject({ app, stores, auth }, { buildNumber }) {
+function patchProject({ app, stores, auth, push }, { buildNumber }) {
   const project = xcode.project(PBXPROJ);
   project.parseSync();
 
@@ -80,7 +87,7 @@ function patchProject({ app, stores, auth }, { buildNumber }) {
   set("IPHONEOS_DEPLOYMENT_TARGET", stores.ios.deploymentTarget);
   set("CODE_SIGN_STYLE", "Automatic");
   if (stores.ios.teamId) set("DEVELOPMENT_TEAM", stores.ios.teamId);
-  if (auth.apple.enabled) set("CODE_SIGN_ENTITLEMENTS", quote("App/App.entitlements"));
+  if (needsEntitlements({ auth, push })) set("CODE_SIGN_ENTITLEMENTS", quote("App/App.entitlements"));
 
   // PrivacyInfo.xcprivacy precisa estar no grupo App e na fase "Copy Bundle Resources".
   const appGroupKey = project.findPBXGroupKey({ path: "App" }) ?? project.findPBXGroupKey({ name: "App" });
@@ -94,7 +101,61 @@ function patchProject({ app, stores, auth }, { buildNumber }) {
   );
   if (added) dropUndefinedFields(project.pbxFileReferenceSection()[added.fileRef]);
 
+  // Configuração do Firebase (push) também vai como recurso do app.
+  if (push.enabled && existsSync(FIREBASE_IOS_CONFIG)) {
+    const firebase = project.addResourceFile(
+      "GoogleService-Info.plist",
+      { target: project.findTargetKey(TARGET), lastKnownFileType: "text.plist.xml" },
+      appGroupKey,
+    );
+    if (firebase) dropUndefinedFields(project.pbxFileReferenceSection()[firebase.fileRef]);
+  }
+
   return writeGenerated(PBXPROJ, project.writeSync());
+}
+
+const needsEntitlements = ({ auth, push }) => auth.apple.enabled || push.enabled;
+
+const APNS_START = "    // push:identity (gerado por npm run configure — repassa o token APNs ao Firebase)";
+const APNS_END = "    // /push:identity";
+const APNS_METHODS = `${APNS_START}
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        NotificationCenter.default.post(name: Notification.Name("didReceiveRemoteNotification"), object: completionHandler, userInfo: userInfo)
+    }
+${APNS_END}`;
+
+/** GoogleService-Info.plist + métodos APNs no AppDelegate (idempotente). */
+function patchPush({ app }) {
+  const written = [];
+  if (existsSync(FIREBASE_IOS_CONFIG)) {
+    const config = readFileSync(FIREBASE_IOS_CONFIG, "utf8");
+    const bundleId = plist.parse(config).BUNDLE_ID;
+    if (bundleId && bundleId !== app.appId) {
+      throw new Error(`identity/firebase/GoogleService-Info.plist é do app ${bundleId}, não de ${app.appId}.`);
+    }
+    written.push(writeGenerated(join(APP_DIR, "GoogleService-Info.plist"), config));
+  }
+
+  const delegatePath = join(APP_DIR, "AppDelegate.swift");
+  let delegate = readFileSync(delegatePath, "utf8");
+  const existing = new RegExp(`${APNS_START.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?${APNS_END.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+  if (existing.test(delegate)) {
+    delegate = delegate.replace(existing, APNS_METHODS);
+  } else {
+    const lastBrace = delegate.lastIndexOf("}");
+    if (lastBrace < 0) throw new Error("iOS: AppDelegate.swift inesperado.");
+    delegate = `${delegate.slice(0, lastBrace).trimEnd()}\n\n${APNS_METHODS}\n}\n`;
+  }
+  written.push(writeGenerated(delegatePath, delegate));
+  return written;
 }
 
 export function patchIos(identity, options) {
@@ -102,10 +163,14 @@ export function patchIos(identity, options) {
   const written = [];
 
   written.push(writeGenerated(join(APP_DIR, "PrivacyInfo.xcprivacy"), plist.build(privacyManifest()) + "\n"));
-  if (identity.auth.apple.enabled) {
-    const entitlements = { "com.apple.developer.applesignin": ["Default"] };
+  if (needsEntitlements(identity)) {
+    const entitlements = {};
+    if (identity.auth.apple.enabled) entitlements["com.apple.developer.applesignin"] = ["Default"];
+    // "development" no projeto; o export para a App Store re-assina como "production".
+    if (identity.push.enabled) entitlements["aps-environment"] = "development";
     written.push(writeGenerated(join(APP_DIR, "App.entitlements"), plist.build(entitlements) + "\n"));
   }
+  if (identity.push.enabled) written.push(...patchPush(identity));
   written.push(patchInfoPlist(identity));
   written.push(patchProject(identity, options));
   return written;

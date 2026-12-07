@@ -3,6 +3,7 @@ import type { UserProfile } from "@app/contracts";
 import { identity } from "../generated/identity";
 import { useSession } from "../auth/session";
 import { t } from "../i18n";
+import { OwnerPanel } from "./owner/OwnerPanel";
 
 function initials(user: UserProfile): string {
   const source = user.name ?? user.email ?? "?";
@@ -53,6 +54,7 @@ export function HomeScreen({ user }: { user: UserProfile }) {
           </div>
         </section>
         <p className="home__intro">{t("home.intro")}</p>
+        {user.isOwner && <OwnerPanel />}
       </main>
     </div>
   );

@@ -96,6 +96,17 @@ function main() {
     throw error;
   }
 
+  if (args.includes("--require-production")) {
+    if (state.mode !== "production") {
+      console.error(
+        "Publicação bloqueada: este é o repositório template (identity/template.json › mode = template).\n" +
+          "Publique a partir de um fork promovido a produção (skill identidade-producao).",
+      );
+      process.exit(1);
+    }
+    return;
+  }
+
   if (args.includes("--hook")) {
     const output = hookOutput(state);
     if (output) process.stdout.write(JSON.stringify(output));

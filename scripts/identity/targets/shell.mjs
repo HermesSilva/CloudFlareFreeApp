@@ -7,7 +7,7 @@ import { writeGenerated } from "../write.mjs";
 const SHELL = join(ROOT, "apps", "shell");
 const HEADER = "// GERADO por `npm run configure` a partir de identity/*.json — não edite à mão.\n";
 
-export function writeShellIdentity({ app, auth, derived }) {
+export function writeShellIdentity({ app, auth, push, derived }) {
   const identity = {
     name: app.name,
     shortName: app.shortName,
@@ -23,6 +23,7 @@ export function writeShellIdentity({ app, auth, derived }) {
       },
       apple: { enabled: auth.apple.enabled },
     },
+    push: { enabled: push.enabled && Boolean(push.firebaseProjectId) },
   };
   const content = `${HEADER}export const identity = ${JSON.stringify(identity, null, 2)} as const;\n`;
   return writeGenerated(join(SHELL, "src", "generated", "identity.ts"), content);
@@ -43,6 +44,10 @@ export function writeCapacitorConfig({ app, auth, brand }) {
         providers: { google: auth.google.enabled, apple: auth.apple.enabled, facebook: false, twitter: false },
         logLevel: 1,
       },
+    },
+    // Evita colisão de identidade de pacote SwiftPM do Firebase (recomendação do plugin de push).
+    experimental: {
+      ios: { spm: { packageOptions: { "@capacitor-firebase/messaging": { symlink: true } } } },
     },
   };
   return writeGenerated(join(SHELL, "capacitor.config.json"), JSON.stringify(config, null, 2) + "\n");

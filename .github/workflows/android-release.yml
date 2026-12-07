@@ -17,7 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  # O repositório template nunca publica (identity/template.json › mode = "template").
+  guard:
+    name: Somente repositório de produção publica
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      production: ${{ steps.mode.outputs.production }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: identity/template.json
+          sparse-checkout-cone-mode: false
+      - id: mode
+        run: |
+          MODE=$(node -p "require('./identity/template.json').mode")
+          if [ "$MODE" = "production" ]; then
+            echo "production=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "production=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Publicação bloqueada::Repositório template (mode=$MODE) não publica. Em um fork, promova a produção com a skill identidade-producao."
+          fi
   bundle:
+    needs: guard
+    if: needs.guard.outputs.production == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: android-release

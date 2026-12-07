@@ -3,6 +3,7 @@ import { AuthSession, UserProfile, type AppleLoginRequest, type GoogleLoginReque
 import { ApiError, apiRequest, type RequestOptions } from "../api/client";
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from "./token-store";
 import { signInWithApple, signInWithGoogle, signOutProviders } from "./social";
+import { disablePushForThisDevice } from "../push/push";
 import type { LoginProvider } from "../platform";
 import type { z } from "zod";
 
@@ -100,14 +101,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [adopt],
   );
 
-  const signOut = useCallback(async () => {
-    const refreshToken = await readRefreshToken();
-    // Revoga no servidor em segundo plano; a saída local nunca depende da rede.
-    if (refreshToken) void apiRequest("/auth/logout", null, { method: "POST", body: { refreshToken } }).catch(() => {});
-    void signOutProviders();
-    await endLocally();
-  }, [endLocally]);
-
   const request = useCallback(
     async <T,>(path: string, schema: z.ZodType<T> | null, options: Omit<RequestOptions, "accessToken"> = {}) => {
       const current = access.current;
@@ -127,6 +120,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     [refresh, endLocally],
   );
+
+  const signOut = useCallback(async () => {
+    // O aparelho para de receber avisos desta conta (precisa do token ainda válido).
+    await disablePushForThisDevice(request);
+    const refreshToken = await readRefreshToken();
+    // Revoga no servidor em segundo plano; a saída local nunca depende da rede.
+    if (refreshToken) void apiRequest("/auth/logout", null, { method: "POST", body: { refreshToken } }).catch(() => {});
+    void signOutProviders();
+    await endLocally();
+  }, [request, endLocally]);
 
   const value = useMemo<SessionApi>(
     () => ({ state, signIn, signOut, retry: () => void restore(), request }),

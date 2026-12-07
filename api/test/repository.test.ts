@@ -1,10 +1,10 @@
 // Integração com D1 real (Miniflare via getPlatformProxy), banco em memória por execução.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPlatformProxy } from "wrangler";
 import type { Env } from "../src/env";
 import type { VerifiedIdentity } from "../src/auth/providers";
+import { applyMigrations } from "./helpers";
 import { findActiveUser, loginWithIdentity, revokeByToken, rotateRefreshToken } from "../src/auth/repository";
 
 const TTL = 30 * 24 * 60 * 60 * 1000;
@@ -24,14 +24,7 @@ const identity = (subject: string, overrides: Partial<VerifiedIdentity> = {}): V
 beforeAll(async () => {
   proxy = await getPlatformProxy<Env>({ configPath: join(import.meta.dirname, "..", "wrangler.jsonc"), persist: false });
   db = proxy.env.DB;
-  const sql = readFileSync(join(import.meta.dirname, "..", "migrations", "0001_auth.sql"), "utf8");
-  // Remove comentários e executa statement a statement.
-  const statements = sql
-    .replace(/--.*$/gm, "")
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const statement of statements) await db.prepare(statement).run();
+  await applyMigrations(db);
 });
 
 afterAll(async () => {

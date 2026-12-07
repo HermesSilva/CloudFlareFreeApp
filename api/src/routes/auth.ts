@@ -5,9 +5,8 @@ import {
   LogoutRequest,
   RefreshRequest,
   type AuthSession,
-  type UserProfile,
 } from "@app/contracts";
-import { csv, tokenConfig, type AppEnv, type Env } from "../env";
+import { csv, isOwnerEmail, tokenConfig, type AppEnv, type Env } from "../env";
 import { readJson } from "../lib/validate";
 import { sessionExpired } from "../lib/errors";
 import { issueAccessToken } from "../auth/access-token";
@@ -18,6 +17,7 @@ import {
   revokeByToken,
   rotateRefreshToken,
   type NewRefreshToken,
+  type StoredProfile,
 } from "../auth/repository";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,13 +25,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const refreshTtlMs = (env: Env) => Number(env.REFRESH_TOKEN_TTL_DAYS) * DAY_MS;
 const accessTtlSeconds = (env: Env) => Number(env.ACCESS_TOKEN_TTL_SECONDS);
 
-async function buildSession(env: Env, user: UserProfile, refresh: NewRefreshToken): Promise<AuthSession> {
-  const access = await issueAccessToken(user.id, tokenConfig(env), accessTtlSeconds(env));
+async function buildSession(env: Env, stored: StoredProfile, refresh: NewRefreshToken): Promise<AuthSession> {
+  const isOwner = isOwnerEmail(env, stored.email);
+  const access = await issueAccessToken({ userId: stored.id, isOwner }, tokenConfig(env), accessTtlSeconds(env));
   return {
     accessToken: access.token,
     accessTokenExpiresAt: access.expiresAt,
     refreshToken: refresh.token,
-    user,
+    user: { ...stored, isOwner },
   };
 }
 

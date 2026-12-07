@@ -11,6 +11,10 @@ O hook `SessionStart` (`.claude/settings.json`) roda `scripts/identity/detect.mj
 **antes de qualquer outra tarefa** use a skill `identidade-producao` e conduza as perguntas no timeline.
 Verificação manual: `node scripts/identity/detect.mjs`.
 
+**O repositório template nunca publica.** Deploy Cloudflare, migrations remotas e releases Android/iOS
+só rodam com `identity/template.json › mode = production` (job `guard` nos workflows e
+`detect.mjs --require-production` nos scripts). No template: só CI (tipos, testes, build).
+
 ## Regra nº 1 — identidade fora do código
 
 - Nome, marca, cores, logo, `appId`, contas Cloudflare, IDs OAuth e dados de loja vivem **somente**
@@ -31,7 +35,12 @@ Verificação manual: `node scripts/identity/detect.mjs`.
 - API: **Hono** + **Zod**; dados: **D1** (Drizzle + migrations SQL), arquivos: **R2**,
   cache/config: **KV**, jobs: **Cron Triggers + Queues**, tempo real: **Durable Objects (SQLite)**.
 - Login: Google + Sign in with Apple via plugin nativo → ID token validado no Worker (JWKS) →
-  tokens próprios do app (access curto + refresh rotativo).
+  tokens próprios do app (access curto + refresh rotativo). Papel de **dono** = e-mail do login listado
+  em `identity/owner.json` (claim `own` no access token).
+- Contato: `POST /api/v1/contact` público (site no PC/celular e app) → grava em `contacts` →
+  push FCM aos aparelhos do dono (`ctx.waitUntil`). Anti-spam: campo isca, Turnstile opcional,
+  limite por IP/hora dentro do INSERT. Dono: `/owner/contacts`, `/owner/settings` (telefone: valor
+  inicial em `identity/owner.json`, depois no banco), `/devices` (token FCM).
 - CI/CD: **tudo no GitHub Actions** — CI (tipos, testes, build, Android debug), deploy Cloudflare,
   Android Release (AAB → Play interno) e iOS Release (runner `macos-26` → TestFlight, assinatura
   automática via App Store Connect API).
